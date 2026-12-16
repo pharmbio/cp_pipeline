@@ -1345,6 +1345,13 @@ def fetch_finished_job_families(cursor, connection, job_limit = None):
     finished_families = {}
     for family_name, job_list in job_buckets.items():
 
+        # A family being merged/moved has its jobs deleted by the merge thread
+        # (delete_jobs in insert_sub_analysis_results_to_db). Counting it now would
+        # overwrite the final "N / N" progress with a partial count, so skip it.
+        with in_processing_families_lock:
+            if family_name in in_processing_families:
+                continue
+
         # save the total job count for this family
 
         family_job_count = get_family_job_count_from_job_name(job_list[0]['metadata']['name'])
